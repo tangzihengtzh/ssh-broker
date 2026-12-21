@@ -1,4 +1,4 @@
-﻿param([string]$AppDirectory = 'artifacts/V2.0.2/app')
+param([string]$AppDirectory = 'artifacts/V2.0.3/app')
 $ErrorActionPreference = 'Stop'
 $projectRoot = Split-Path -Parent $PSScriptRoot
 Push-Location -LiteralPath $projectRoot
@@ -8,5 +8,5 @@ try {
         & dotnet publish "src/$project/$project.csproj" -c Release --no-restore --no-self-contained -o $AppDirectory --verbosity minimal
         if ($LASTEXITCODE -ne 0) { throw "Publish failed: $project" }
     }
-    & (Join-Path $PSScriptRoot 'package.ps1') -PublishDirectory $AppDirectory -ArchiveName SshBroker-V2.0.2-win-x64.zip
+    & (Join-Path $PSScriptRoot 'package.ps1') -PublishDirectory $AppDirectory -ArchiveName SshBroker-V2.0.3-win-x64.zip
 } finally { Pop-Location }

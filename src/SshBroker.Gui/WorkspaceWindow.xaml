@@ -8,7 +8,18 @@
     <TextBlock Text="SSH Broker" FontSize="20" FontWeight="SemiBold" VerticalAlignment="Center"/>
     <Border Background="{DynamicResource SoftBrush}" CornerRadius="5" Margin="14,0,0,0" Padding="8,3" VerticalAlignment="Center"><TextBlock Text="WORKSPACE" Foreground="{DynamicResource AccentBrush}" FontSize="10" FontWeight="SemiBold"/></Border>
    </StackPanel>
-   <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center"><Button Content="帮助" Style="{StaticResource QuietButton}" Click="HelpClick" Margin="0,0,16,0"/><TextBlock Text="外观" Foreground="{DynamicResource MutedBrush}" VerticalAlignment="Center" Margin="0,0,10,0"/><ComboBox x:Name="GlobalThemeBox" Width="116" SelectedValuePath="Tag" SelectionChanged="GlobalThemeChanged"><ComboBoxItem Tag="Light" Content="明亮"/><ComboBoxItem Tag="Dark" Content="暗色"/><ComboBoxItem Tag="Warm" Content="暖色"/><ComboBoxItem Tag="Blue" Content="淡蓝"/></ComboBox></StackPanel>
+   <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+    <Button x:Name="SettingsButton" Content="设置" Style="{StaticResource QuietButton}" Click="SettingsClick" Margin="0,0,12,0">
+     <Button.ContextMenu>
+      <ContextMenu Placement="Bottom" Opened="SettingsOpened">
+       <MenuItem x:Name="AutoStartMenuItem" Header="开机自启动到托盘" IsCheckable="True" Click="AutoStartClick" ToolTip="登录 Windows 时只显示托盘图标，不自动连接设备"/>
+      </ContextMenu>
+     </Button.ContextMenu>
+    </Button>
+    <Button Content="帮助" Style="{StaticResource QuietButton}" Click="HelpClick" Margin="0,0,16,0"/>
+    <TextBlock Text="外观" Foreground="{DynamicResource MutedBrush}" VerticalAlignment="Center" Margin="0,0,10,0"/>
+    <ComboBox x:Name="GlobalThemeBox" Width="116" SelectedValuePath="Tag" SelectionChanged="GlobalThemeChanged"><ComboBoxItem Tag="Light" Content="明亮"/><ComboBoxItem Tag="Dark" Content="暗色"/><ComboBoxItem Tag="Warm" Content="暖色"/><ComboBoxItem Tag="Blue" Content="淡蓝"/></ComboBox>
+   </StackPanel>
   </Grid>
   <TabControl x:Name="SessionTabs" Grid.Row="1">
    <TabItem x:Name="WelcomeTab">
@@ -31,6 +42,9 @@
     </Grid>
    </TabItem>
   </TabControl>
-  <TextBlock x:Name="WorkspaceStatus" Grid.Row="2" Foreground="{DynamicResource MutedBrush}" FontSize="11" Margin="4,12,0,0" TextTrimming="CharacterEllipsis"/>
+  <DockPanel Grid.Row="2" Margin="4,12,0,0">
+   <TextBlock x:Name="StartupError" DockPanel.Dock="Right" Foreground="{DynamicResource InkBrush}" TextTrimming="CharacterEllipsis"/>
+   <TextBlock x:Name="WorkspaceStatus" Foreground="{DynamicResource MutedBrush}" FontSize="11" TextTrimming="CharacterEllipsis"/>
+  </DockPanel>
  </Grid>
 </Window>

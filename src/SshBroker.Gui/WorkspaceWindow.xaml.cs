@@ -1,4 +1,6 @@
 using System.ComponentModel;
+using System.IO;
+using System.Security;
 using System.Text.Json;
 using System.Windows;
 using System.Windows.Controls;
@@ -15,6 +17,7 @@ public partial class WorkspaceWindow : Window
     private bool _refreshing, _paletteSync;
     private string _palette = "Light";
     private readonly string? _settingsDirectory;
+    private readonly StartupRegistration _startup;
     private bool _lastMaximized;
     public bool CloseToTrayEnabled { get; set; }
     public bool IsInBackground { get; private set; }
@@ -28,17 +31,57 @@ public partial class WorkspaceWindow : Window
         Activate();
     }
     public WorkspaceWindow(string pipe, Func<RpcRequest, Task<RpcResponse>> call, string? settingsDirectory = null)
+        : this(call, settingsDirectory, new StartupRegistration(
+            Environment.ProcessPath ?? throw new InvalidOperationException("无法读取程序路径"),
+            pipe, settingsDirectory ?? StartupRegistration.DefaultDirectory)) { }
+    private WorkspaceWindow(Func<RpcRequest, Task<RpcResponse>> call, string? settingsDirectory, StartupRegistration startup)
     {
-        _call = call; _settingsDirectory = settingsDirectory; InitializeComponent();
+        _call = call; _settingsDirectory = settingsDirectory; _startup = startup; InitializeComponent();
         RestorePlacement();
         ApplyPalette("Light");
         StateChanged += (_, _) => { if (WindowState != WindowState.Minimized) _lastMaximized = WindowState == WindowState.Maximized; };
         SessionTabs.SelectedItem = WelcomeTab;
         WorkspaceStatus.Text = "就绪";
+        RefreshStartupSetting();
         _timer.Tick += async (_, _) => await RefreshAsync();
         Closed += (_, _) => Stop();
     }
+    internal void Start(bool startInTray)
+    {
+        IsInBackground = startInTray;
+        if (!startInTray) Show();
+        Begin();
+    }
     public void Begin() { _timer.Start(); _ = RefreshAsync(); }
+    private void SettingsClick(object sender, RoutedEventArgs e)
+    {
+        SettingsButton.ContextMenu.PlacementTarget = SettingsButton;
+        SettingsButton.ContextMenu.IsOpen = true;
+    }
+    private void SettingsOpened(object sender, RoutedEventArgs e) => RefreshStartupSetting();
+    private void RefreshStartupSetting()
+    {
+        try
+        {
+            AutoStartMenuItem.IsChecked = _startup.IsEnabled;
+            AutoStartMenuItem.IsEnabled = true;
+            StartupError.Text = "";
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or SecurityException or ArgumentException)
+        {
+            AutoStartMenuItem.IsEnabled = false;
+            StartupError.Text = "自启动设置未能读取：" + ex.Message;
+        }
+    }
+    private void AutoStartClick(object sender, RoutedEventArgs e)
+    {
+        try { _startup.SetEnabled(AutoStartMenuItem.IsChecked); StartupError.Text = ""; }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or SecurityException or ArgumentException)
+        {
+            RefreshStartupSetting();
+            StartupError.Text = "自启动设置未能保存：" + ex.Message;
+        }
+    }
     private void RestorePlacement()
     {
         WindowStartupLocation = WindowStartupLocation.CenterScreen;
@@ -197,8 +240,37 @@ public partial class WorkspaceWindow : Window
         await CallAsync("palette", new { value = "Light" }); await RefreshAsync();
         bool palette = _palette == "Light";
         bool placement = ProbeWindowPlacement();
-        return new { ok = welcome && blank && editor.GetProperty("ok").GetBoolean() && retained && switched && independentClose && palette && placement,
-            welcome, blank, editor, retained, switched, independentClose, palette, placement };
+        bool startup = ProbeStartupSetting();
+        return new { ok = welcome && blank && editor.GetProperty("ok").GetBoolean() && retained && switched && independentClose && palette && placement && startup,
+            welcome, blank, editor, retained, switched, independentClose, palette, placement, startup };
+    }
+    private bool ProbeStartupSetting()
+    {
+        string path = @"Software\SshBroker.Tests\Startup-" + Guid.NewGuid().ToString("N");
+        var registration = new StartupRegistration(@"C:\Test App\SshBroker.exe", "ui-probe", @"C:\测试 目录", path);
+        static void Toggle(WorkspaceWindow window)
+        {
+            window.AutoStartMenuItem.IsChecked = !window.AutoStartMenuItem.IsChecked;
+            window.AutoStartMenuItem.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+        }
+        try
+        {
+            var window = new WorkspaceWindow(_call, null, registration);
+            bool disabled = window.AutoStartMenuItem.IsCheckable && !window.AutoStartMenuItem.IsChecked;
+            Toggle(window);
+            window.Close();
+            var reopened = new WorkspaceWindow(_call, null, registration);
+            bool enabled = reopened.AutoStartMenuItem.IsChecked && registration.IsEnabled;
+            Toggle(reopened);
+            reopened.Close();
+            var tooLong = new StartupRegistration(@"C:\Test App\SshBroker.exe", "ui-probe", @"C:\" + new string('a', 240), path);
+            var failed = new WorkspaceWindow(_call, null, tooLong);
+            Toggle(failed);
+            bool restored = !failed.AutoStartMenuItem.IsChecked && failed.StartupError.Text.Contains("未能保存");
+            failed.Close();
+            return disabled && enabled && !registration.IsEnabled && restored;
+        }
+        finally { Microsoft.Win32.Registry.CurrentUser.DeleteSubKey(path, false); }
     }
     private bool ProbeWindowPlacement()
     {

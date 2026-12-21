@@ -87,7 +87,7 @@ public static class CommandParser
         else throw new BrokerException("unknown_command", "Unknown command: " + method);
         return RpcRequest.Create(method, values);
     }
-    public static Dictionary<string, string> ParseOptions(IReadOnlyList<string> args)
+    public static Dictionary<string, string> ParseOptions(IReadOnlyList<string> args, params string[] additionalFlags)
     {
         var options = new Dictionary<string, string>();
         for (int i = 0; i < args.Count; i++)
@@ -95,7 +95,7 @@ public static class CommandParser
             if (!args[i].StartsWith("--", StringComparison.Ordinal)) throw Invalid("Expected an option, got: " + args[i]);
             var name = args[i][2..];
             if (options.ContainsKey(name)) throw Invalid("Duplicate option: --" + name);
-            if (name is "cr" or "lf" or "clear-password") options.Add(name, "true");
+            if (name is "cr" or "lf" or "clear-password" || additionalFlags.Contains(name)) options.Add(name, "true");
             else if (++i < args.Count) options.Add(name, args[i]);
             else throw Invalid("Missing option value: --" + name);
         }

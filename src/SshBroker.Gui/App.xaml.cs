@@ -39,8 +39,9 @@ public partial class App : Application
     }
     private async Task StartWorkspaceAsync(Dictionary<string, string> options)
     {
-        string pipe = options.GetValueOrDefault("pipe", "SshBrokerReconnect");
-        string directory = options.GetValueOrDefault("data-directory", Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "SshBroker", "reconnect-preview", "workspace"));
+        string pipe = options.GetValueOrDefault("pipe", StartupRegistration.DefaultPipe);
+        string directory = options.GetValueOrDefault("data-directory", StartupRegistration.DefaultDirectory);
+        bool startInTray = options.ContainsKey("start-in-tray");
         Func<RpcRequest, Task<RpcResponse>> call;
         try
         {
@@ -48,6 +49,8 @@ public partial class App : Application
             if (!existing.Ok) throw new InvalidOperationException("此管道不是多会话工作区，请指定新的 --pipe 名称。");
             if (!options.ContainsKey("probe-output"))
             {
+                // A second sign-in launch must not bring a running workspace to the foreground.
+                if (startInTray) { Shutdown(); return; }
                 var shown = await RpcClient.CallAsync(pipe, RpcRequest.Create("show-window"), 2000);
                 if (shown.Ok && Wire.Element(shown.Result).GetProperty("shown").GetBoolean()) { Shutdown(); return; }
             }
@@ -133,7 +136,7 @@ public partial class App : Application
                 () => { try { HelpDocument.Open(); } catch (Exception ex) { MessageBox.Show(ex.Message, "使用帮助"); } },
                 () => _ = ExitFromTrayAsync(call, window));
             window.CloseToTrayEnabled = true;
-            window.Show(); window.Begin();
+            window.Start(startInTray);
         }
     }
     protected override async void OnStartup(StartupEventArgs e)
@@ -141,9 +144,9 @@ public partial class App : Application
         base.OnStartup(e);
         try
         {
-            var options = CommandParser.ParseOptions(e.Args);
-            if (options.Keys.Any(k => k is not ("pipe" or "probe-output" or "probe-seconds" or "probe-own" or "probe-form" or "probe-login" or "probe-host-key" or "probe-workspace" or "probe-ui" or "probe-tray" or "preview-directory" or "screenshot-directory" or "data-directory")))
-                throw new BrokerException("invalid_params", "GUI accepts --pipe, --probe-output and --probe-seconds.");
+            var options = CommandParser.ParseOptions(e.Args, "start-in-tray");
+            if (options.Keys.Any(k => k is not ("pipe" or "probe-output" or "probe-seconds" or "probe-own" or "probe-form" or "probe-login" or "probe-host-key" or "probe-workspace" or "probe-ui" or "probe-tray" or "preview-directory" or "screenshot-directory" or "data-directory" or "start-in-tray")))
+                throw new BrokerException("invalid_params", "GUI accepts --pipe NAME, --data-directory PATH and --start-in-tray.");
             if (!options.ContainsKey("probe-output") || options.ContainsKey("probe-workspace")) { await StartWorkspaceAsync(options); return; }
             string pipe = options.GetValueOrDefault("pipe", "SshBroker");
             Func<RpcRequest, Task<RpcResponse>> call;

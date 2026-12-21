@@ -1,10 +1,10 @@
-# SSH Broker V2.0.2
+# SSH Broker V2.0.3
 
 **简体中文** | [English](README.en.md)
 
 Windows 多设备 SSH 工作区：同时管理虚拟机、Linux 开发板等远端目标，让终端用户与自动化工具共享对应的远端会话。
 
-[下载 V2.0.2](https://github.com/tangzihengtzh/ssh-broker/releases/tag/V2.0.2) · [使用帮助](docs/USER-GUIDE.html) · [自动化接口](docs/AUTOMATION.md) · [V2.0.0](https://github.com/tangzihengtzh/ssh-broker/releases/tag/V2.0.0) · [V1.0.0](https://github.com/tangzihengtzh/ssh-broker/releases/tag/V1.0.0)
+[下载 V2.0.3](https://github.com/tangzihengtzh/ssh-broker/releases/tag/V2.0.3) · [使用帮助](docs/USER-GUIDE.html) · [自动化接口](docs/AUTOMATION.md) · [V2.0.0](https://github.com/tangzihengtzh/ssh-broker/releases/tag/V2.0.0) · [V1.0.0](https://github.com/tangzihengtzh/ssh-broker/releases/tag/V1.0.0)
 
 ## 界面预览
 
@@ -15,6 +15,12 @@ Windows 多设备 SSH 工作区：同时管理虚拟机、Linux 开发板等远�
 暗色主题多目标工作区：
 
 ![SSH Broker 暗色主题双目标工作区](docs/images/workspace.png)
+
+## V2.0.3 更新
+
+- 在右上角选择 **设置 → 开机自启动到托盘**，勾选启用，取消勾选关闭。默认关闭，仅对当前 Windows 用户生效。
+- 登录后只显示托盘图标，不自动连接历史设备。点击图标或再次运行 `SshBroker.exe` 即可打开工作区。
+- 自启动沿用当前工作区的管道和数据目录。移动程序或解压到新目录后，请在新位置重新勾选。
 
 ## V2.0.2 更新
 
@@ -46,7 +52,7 @@ Windows 多设备 SSH 工作区：同时管理虚拟机、Linux 开发板等远�
 
 ## 安装与升级
 
-1. 从 Release 下载 **SshBroker-V2.0.2-win-x64.zip**，解压到独立目录。
+1. 从 Release 下载 **SshBroker-V2.0.3-win-x64.zip**，解压到独立目录。
 2. 准备 **.NET 8 Desktop Runtime（Windows x64）**，无需管理员权限。
 3. 运行 **SshBroker.exe**，保留同目录全部 DLL、JSON 和文档，不能只复制一个 EXE。
 4. 新建连接，填写目标地址、SSH 端口、账号和认证凭据，再连接；首次遇到未知服务器身份时确认一次。
@@ -81,7 +87,7 @@ python -m pip install -r tests/requirements.txt
 ./scripts/build-release.ps1
 ```
 
-输出目录为 `artifacts/V2.0.2/app/`，发布包为 `artifacts/SshBroker-V2.0.2-win-x64.zip`。历史版本标签与 Release 保留，`main` 跟随最新版。
+输出目录为 `artifacts/V2.0.3/app/`，发布包为 `artifacts/SshBroker-V2.0.3-win-x64.zip`。历史版本标签与 Release 保留，`main` 跟随最新版。
 
 功能检查覆盖自动恢复、次数耗尽、取消握手、连续闪断、历史回放、输入不补发、多目标隔离及托盘生命周期。详见 [测试记录](docs/TEST-RESULTS.md)。
 
